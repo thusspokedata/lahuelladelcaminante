@@ -10,8 +10,9 @@
  * a la Datenschutzerklärung.
  *
  * El estado "ya lo cerré" se persiste en `localStorage` (es la app real,
- * no un artifact). Durante SSR e hidratación se considera descartado, así
- * no hay flash de un aviso que el usuario ya descartó.
+ * no un artifact) y se mantiene en memoria si el storage no está disponible.
+ * Durante SSR e hidratación se considera descartado, así no hay flash de un
+ * aviso que el usuario ya descartó.
  *
  * Se monta en `[locale]/layout.tsx` para que aparezca en todas las rutas.
  */
@@ -22,6 +23,7 @@ import { Link } from "@/i18n/navigation"
 
 const STORAGE_KEY = "lhdc-cookie-notice-dismissed"
 const DISMISS_EVENT = "lhdc-cookie-notice-dismiss"
+let dismissedInMemory = false
 
 function subscribe(onStoreChange: () => void) {
   window.addEventListener("storage", onStoreChange)
@@ -34,9 +36,9 @@ function subscribe(onStoreChange: () => void) {
 
 function getSnapshot() {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "1"
+    return dismissedInMemory || localStorage.getItem(STORAGE_KEY) === "1"
   } catch {
-    return false
+    return dismissedInMemory
   }
 }
 
@@ -49,6 +51,7 @@ export default function CookieNotice() {
   const dismissed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 
   function dismiss() {
+    dismissedInMemory = true
     try {
       localStorage.setItem(STORAGE_KEY, "1")
     } catch {
