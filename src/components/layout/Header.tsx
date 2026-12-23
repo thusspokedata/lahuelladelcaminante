@@ -51,6 +51,9 @@ export function Header() {
   const pathname = usePathname()
   const { data: session } = useSession()
   const [drawer, setDrawer] = useState({ open: false, pathname })
+  if (drawer.pathname !== pathname) {
+    setDrawer({ open: false, pathname })
+  }
   const drawerOpen = drawer.pathname === pathname && drawer.open
 
   const navItems: NavItem[] = [

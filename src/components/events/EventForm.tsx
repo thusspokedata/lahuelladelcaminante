@@ -27,7 +27,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useForm, useFieldArray, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { useEffect, useState, useRef } from "react"
+import { useLayoutEffect, useState, useRef } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import FormField, { InferredBadge } from "@/components/forms/FormField"
@@ -148,7 +148,7 @@ export function EventForm({
   // si el user quita/reemplaza el flyer mientras tanto, comparamos contra este
   // ref al resolver para descartar respuestas stale (de un flyer viejo).
   const flyerUrlRef = useRef(flyerUrl)
-  useEffect(() => {
+  useLayoutEffect(() => {
     flyerUrlRef.current = flyerUrl
   }, [flyerUrl])
 
