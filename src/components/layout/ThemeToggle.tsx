@@ -4,19 +4,28 @@
 // once `components/ui/sonner.tsx` stops importing `useTheme`).
 "use client"
 
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
 
-export function ThemeToggle() {
-  const [dark, setDark] = useState(false)
+function subscribe(onStoreChange: () => void) {
+  const observer = new MutationObserver(onStoreChange)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+  return () => observer.disconnect()
+}
 
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"))
-  }, [])
+function getSnapshot() {
+  return document.documentElement.classList.contains("dark")
+}
+
+function getServerSnapshot() {
+  return false
+}
+
+export function ThemeToggle() {
+  const dark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 
   function toggle() {
     document.documentElement.classList.toggle("dark")
-    setDark(!dark)
   }
 
   return (

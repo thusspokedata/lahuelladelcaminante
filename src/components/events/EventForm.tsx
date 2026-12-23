@@ -27,7 +27,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useForm, useFieldArray, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { useState, useRef } from "react"
+import { useEffect, useState, useRef } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import FormField, { InferredBadge } from "@/components/forms/FormField"
@@ -148,7 +148,9 @@ export function EventForm({
   // si el user quita/reemplaza el flyer mientras tanto, comparamos contra este
   // ref al resolver para descartar respuestas stale (de un flyer viejo).
   const flyerUrlRef = useRef(flyerUrl)
-  flyerUrlRef.current = flyerUrl
+  useEffect(() => {
+    flyerUrlRef.current = flyerUrl
+  }, [flyerUrl])
 
   /** Quita un campo del set de inferidos (borra su badge) cuando el user lo edita. */
   const clearInferred = (name: string) =>
