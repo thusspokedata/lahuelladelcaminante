@@ -10,43 +10,58 @@
  * a la Datenschutzerklärung.
  *
  * El estado "ya lo cerré" se persiste en `localStorage` (es la app real,
- * no un artifact). Mientras el effect no corrió no se renderiza nada, así
- * no hay flash de un aviso que el usuario ya descartó.
+ * no un artifact) y se mantiene en memoria si el storage no está disponible.
+ * Durante SSR e hidratación se considera descartado, así no hay flash de un
+ * aviso que el usuario ya descartó.
  *
  * Se monta en `[locale]/layout.tsx` para que aparezca en todas las rutas.
  */
 
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 
 const STORAGE_KEY = "lhdc-cookie-notice-dismissed"
+const DISMISS_EVENT = "lhdc-cookie-notice-dismiss"
+let dismissedInMemory = false
+
+function subscribe(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange)
+  window.addEventListener(DISMISS_EVENT, onStoreChange)
+  return () => {
+    window.removeEventListener("storage", onStoreChange)
+    window.removeEventListener(DISMISS_EVENT, onStoreChange)
+  }
+}
+
+function getSnapshot() {
+  try {
+    return dismissedInMemory || localStorage.getItem(STORAGE_KEY) === "1"
+  } catch {
+    return dismissedInMemory
+  }
+}
+
+function getServerSnapshot() {
+  return true
+}
 
 export default function CookieNotice() {
   const t = useTranslations("cookieNotice")
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(STORAGE_KEY) !== "1") setVisible(true)
-    } catch {
-      // localStorage no disponible (modo privado estricto, etc.) —
-      // mostrar el aviso igual; sin persistencia reaparecerá, no es grave.
-      setVisible(true)
-    }
-  }, [])
+  const dismissed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 
   function dismiss() {
-    setVisible(false)
+    dismissedInMemory = true
     try {
       localStorage.setItem(STORAGE_KEY, "1")
     } catch {
       // Sin persistencia el aviso reaparece en la próxima visita —
       // aceptable para un aviso puramente informativo.
     }
+    window.dispatchEvent(new Event(DISMISS_EVENT))
   }
 
-  if (!visible) return null
+  if (dismissed) return null
 
   return (
     <div

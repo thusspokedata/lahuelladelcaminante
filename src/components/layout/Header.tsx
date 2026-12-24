@@ -18,7 +18,7 @@
  *  - `useSession()` de Better Auth para el estado de usuario.
  *  - `useState` para el drawer mobile.
  *  - El drawer se cierra automáticamente al navegar (cuando cambia el
- *    pathname) — manejado con `useEffect`.
+ *    pathname) — derivado del pathname asociado a su estado de apertura.
  *  - Focus management: Escape cierra el drawer y restaura foco al
  *    hamburger; al abrir, el foco se mueve al primer link del drawer.
  *
@@ -50,12 +50,11 @@ export function Header() {
   const router = useRouter()
   const pathname = usePathname()
   const { data: session } = useSession()
-  const [drawerOpen, setDrawerOpen] = useState(false)
-
-  // Cerrar el drawer al navegar (cuando el path cambia).
-  useEffect(() => {
-    setDrawerOpen(false)
-  }, [pathname])
+  const [drawer, setDrawer] = useState({ open: false, pathname })
+  if (drawer.pathname !== pathname) {
+    setDrawer({ open: false, pathname })
+  }
+  const drawerOpen = drawer.pathname === pathname && drawer.open
 
   const navItems: NavItem[] = [
     { href: "/events", label: t("events") },
@@ -122,7 +121,7 @@ export function Header() {
           <LanguageSwitcher compact />
           <HamburgerButton
             open={drawerOpen}
-            onToggle={() => setDrawerOpen((prev) => !prev)}
+            onToggle={() => setDrawer({ open: !drawerOpen, pathname })}
             t={t}
           />
         </div>
@@ -131,7 +130,7 @@ export function Header() {
       {/* Drawer mobile */}
       <MobileDrawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={() => setDrawer({ open: false, pathname })}
         navItems={navItems}
         pathname={pathname}
         session={session}
